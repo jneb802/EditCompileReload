@@ -53,7 +53,7 @@ public static class AsmWriter
             foreach (var m in t.Methods)
                 if (!asmData.methods.ContainsKey(DobCloneImporter.GetMethodFullName(m))
                     || IsCompilerGeneratedRecursive(t)
-                    || m.IsCompilerGenerated())
+                    || IsNamedPerBuild(m))
                 {
                     // New constructor on existing type
                     if (m.IsConstructor && asmData.types[t.ToString()].Item1 != asmData.version)
@@ -82,6 +82,15 @@ public static class AsmWriter
             if (!allFields.Contains(f))
                 asmData.fields.Remove(f);
     }
+
+    /// <summary>
+    /// Whether the compiler numbers this method's name per build (lambdas, local functions), so that the same name can mean
+    /// another method in the next build. The members it writes for a record or an auto-property keep their names and stay
+    /// the original type's: its copy constructor could not move to another assembly, and its virtual methods would no
+    /// longer be called through a derived record.
+    /// </summary>
+    private static bool IsNamedPerBuild(MethodDefinition method) =>
+        method.IsCompilerGenerated() && method.Name!.ToString() is var name && name.StartsWith('<') && name != "<Clone>$";
 
     internal static bool IsCompilerGeneratedRecursive(TypeDefinition type)
     {
