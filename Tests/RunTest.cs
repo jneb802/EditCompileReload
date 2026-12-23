@@ -91,6 +91,8 @@ public class RunTest
             ])
         );
 
+        Assert.That(RunRecords(), Is.EqualTo(RecordResults(1)));
+
         WriteChangedAssembly();
 
         Assert.That(
@@ -111,7 +113,23 @@ public class RunTest
                 (0, "Existing property auto-getter on struct type"),
             ])
         );
+
+        Assert.That(RunRecords(), Is.EqualTo(RecordResults(2)));
     }
+
+    private object? RunRecords() =>
+        origAsmReflection!.GetType("TestAssembly1.Records")!.GetMethod("TestRecords")!.Invoke(null, null);
+
+    private static object[] RecordResults(int version) => [
+        (4, "Changed property of a copy"),
+        (5, "Kept property of a copy"),
+        (3, "The copied record is unchanged"),
+        (version, "Instance method on a copy"),
+        (1, "A copy made through the base type keeps its own type and properties"),
+        (1, "Equality of records"),
+        (1, "Equality through the base type"),
+        (1, "Printing a record"),
+    ];
 
     [Test]
     public void TestGenerics()
